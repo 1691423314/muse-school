@@ -8,7 +8,7 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "muse-school-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID" # wrangler d1 create muse-school-db 后填入
+database_id = "6e23ea32-31bc-4e5d-940f-45ec098aa383" # wrangler d1 create muse-school-db 后填入
 
 # 密钥不要写在这里。用 wrangler pages secret put 设置:
 #   ADMIN_TOKEN   管理员令牌(发邀请码/审核/封号), 自己生成一段长随机串
