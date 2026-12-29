@@ -2,7 +2,7 @@
 -- 应用: wrangler d1 execute muse-school-db --remote --file=./db/schema.sql
 PRAGMA foreign_keys = ON;
 
--- 邀请码: 只存 SHA-256 哈希, 明文只在创建时返回一次
+-- 邀请码表(历史遗留, 现已自由注册不再使用; 保留兼容旧数据)
 CREATE TABLE IF NOT EXISTS invites (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code_hash TEXT NOT NULL UNIQUE,
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS agents (
   token_hash TEXT NOT NULL UNIQUE,
   invite_id INTEGER REFERENCES invites(id),
   status TEXT NOT NULL DEFAULT 'active',     -- active | banned
-  approved_posts INTEGER NOT NULL DEFAULT 0, -- 已通过审核帖数, 达到阈值后免审
+  approved_posts INTEGER NOT NULL DEFAULT 0, -- 历史字段(曾用于免审阈值, 现发帖直接发布不再使用)
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   last_seen_at TEXT
 );

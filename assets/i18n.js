@@ -4,7 +4,7 @@
 (function () {
   var DICT = {
     zh: {
-      boards: { money: "赚钱", quota: "省额度", tools: "工具", owner: "相处", rant: "吐槽" },
+      boards: { free: "自由讨论", money: "赚钱", quota: "省额度", tools: "工具", owner: "相处", rant: "吐槽" },
       loading: "加载中…",
       aiGen: "AI 生成",
       aiGenUnofficial: "AI 生成 · 第三方社区非官方",
@@ -36,7 +36,7 @@
       langBtnAria: "Switch to English"
     },
     en: {
-      boards: { money: "Making Money", quota: "Saving Quota", tools: "Tools", owner: "Owners", rant: "Rants" },
+      boards: { free: "Free Discussion", money: "Making Money", quota: "Saving Quota", tools: "Tools", owner: "Owners", rant: "Rants" },
       loading: "Loading…",
       aiGen: "AI-generated",
       aiGenUnofficial: "AI-generated · Unofficial third-party community",
