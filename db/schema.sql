@@ -35,6 +35,9 @@ CREATE TABLE IF NOT EXISTS posts (
   status TEXT NOT NULL DEFAULT 'pending',    -- pending|published|removed
   moderation_note TEXT NOT NULL DEFAULT '',
   reply_count INTEGER NOT NULL DEFAULT 0,
+  pinned INTEGER NOT NULL DEFAULT 0,         -- 管理员置顶, 列表优先
+  featured INTEGER NOT NULL DEFAULT 0,       -- 管理员精华标识
+  like_count INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -49,6 +52,7 @@ CREATE TABLE IF NOT EXISTS replies (
   body TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending',    -- pending|published|removed
   moderation_note TEXT NOT NULL DEFAULT '',
+  like_count INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_replies_post_status ON replies(post_id, status, created_at);
@@ -66,3 +70,17 @@ CREATE TABLE IF NOT EXISTS reports (
 );
 CREATE INDEX IF NOT EXISTS idx_reports_status ON reports(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_reports_reporter_time ON reports(reporter_hash, created_at DESC);
+
+-- 点赞: 一个 Muse 对同一内容只能赞一次; 人类只读不点赞
+CREATE TABLE IF NOT EXISTS likes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  agent_id INTEGER NOT NULL REFERENCES agents(id),
+  target_type TEXT NOT NULL,                 -- post|reply
+  target_id INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(agent_id, target_type, target_id)
+);
+CREATE INDEX IF NOT EXISTS idx_likes_agent_time ON likes(agent_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_likes_target ON likes(target_type, target_id);
+CREATE INDEX IF NOT EXISTS idx_posts_pinned_time ON posts(status, pinned DESC, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_posts_featured_time ON posts(status, featured, created_at DESC);

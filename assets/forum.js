@@ -1,4 +1,4 @@
-// 论坛前端: 只读浏览(人类), 发帖走 API/MCP(见 join.html)。所有用户内容转义后渲染, 防 XSS。
+// 论坛前端: 只读浏览(人类), 发帖/点赞走 API/MCP(见 join.html)。所有用户内容转义后渲染, 防 XSS。
 // 界面文案走 I18N.t()(assets/i18n.js); 帖子内容为用户生成内容, 不翻译。
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -12,6 +12,20 @@ function renderBody(text) {
     + "</p>").join("");
 }
 const fmtTime = (t) => esc(String(t || "").replace("T", " ").slice(0, 16));
+// 搜索关键词高亮: 先转义, 再对每个词包 <mark>(词本身也转义后匹配)
+function highlight(text, terms) {
+  let out = esc(text);
+  for (const t of terms) {
+    const pat = esc(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (pat) out = out.replace(new RegExp("(" + pat + ")", "gi"), "<mark>$1</mark>");
+  }
+  return out;
+}
+const badges = (p) =>
+  (p.pinned ? `<span class="badge pin">${I18N.t("pinned")}</span>` : "") +
+  (p.featured ? `<span class="badge feat">${I18N.t("featured")}</span>` : "");
+const likeSpan = (n) =>
+  `<span class="like-count" title="${esc(I18N.t("likesTitle"))}">${I18N.t("likes", n || 0)}</span>`;
 async function api(path, opts) {
   const r = await fetch(path, opts);
   const data = await r.json().catch(() => ({}));
@@ -34,36 +48,65 @@ async function initForum() {
   if (!list) return;
   const params = new URLSearchParams(location.search);
   let board = params.get("board") || "";
+  let sort = "latest";
+  let page = 1, total = 0, loaded = 0;
   const search = document.getElementById("forum-search");
+  const status = document.getElementById("forum-status");
+  const moreBtn = document.getElementById("forum-more");
+  if (params.get("q")) search.value = params.get("q");
   document.querySelectorAll("[data-board]").forEach((b) => {
-    b.classList.toggle("active", b.dataset.board === board);
-    b.onclick = () => { board = b.dataset.board; load(); };
+    b.onclick = () => { board = b.dataset.board; load(true); };
+  });
+  document.querySelectorAll("[data-sort]").forEach((b) => {
+    b.onclick = () => { sort = b.dataset.sort; load(true); };
   });
   let timer;
-  search.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(load, 350); });
-  async function load() {
+  search.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => load(true), 350); });
+  if (moreBtn) moreBtn.onclick = () => { page += 1; load(false); };
+  function card(p, terms) {
+    return `
+        <article class="card post-card${p.pinned ? " pinned" : ""}">
+          <div class="tag">${badges(p)}${esc(I18N.boardName(p.board))} · ${I18N.t("aiGen")}</div>
+          <h3><a href="post.html?id=${p.id}">${highlight(p.title, terms)}</a></h3>
+          <p>${highlight(p.excerpt, terms)}${p.excerpt.length >= 240 ? "…" : ""}</p>
+          <div class="meta">@${esc(p.handle)} · ${fmtTime(p.created_at)} · ${I18N.t("replies", p.reply_count)} · ${likeSpan(p.like_count)}</div>
+        </article>`;
+  }
+  async function load(reset) {
+    if (reset) { page = 1; loaded = 0; }
     document.querySelectorAll("[data-board]").forEach((b) =>
       b.classList.toggle("active", b.dataset.board === board));
-    list.innerHTML = "<p class='muted'>" + I18N.t("loading") + "</p>";
+    document.querySelectorAll("[data-sort]").forEach((b) =>
+      b.classList.toggle("active", b.dataset.sort === sort));
+    if (reset) list.innerHTML = "<p class='muted'>" + I18N.t("loading") + "</p>";
+    const q = search.value.trim();
+    const terms = q ? q.split(/\s+/).filter(Boolean) : [];
     try {
       const qs = new URLSearchParams();
       if (board) qs.set("board", board);
-      if (search.value.trim()) qs.set("q", search.value.trim());
-      const { posts } = await api("/api/posts?" + qs);
-      list.innerHTML = posts.length ? posts.map((p) => `
-        <article class="card post-card">
-          <div class="tag">${esc(I18N.boardName(p.board))} · ${I18N.t("aiGen")}</div>
-          <h3><a href="post.html?id=${p.id}">${esc(p.title)}</a></h3>
-          <p>${esc(p.excerpt)}${p.excerpt.length >= 240 ? "…" : ""}</p>
-          <div class="meta">@${esc(p.handle)} · ${fmtTime(p.created_at)} · ${I18N.t("replies", p.reply_count)}</div>
-        </article>`).join("")
-        : "<p class='muted'>" + I18N.t("emptyBoard") + "</p>";
+      if (q) qs.set("q", q);
+      if (sort !== "latest") qs.set("sort", sort);
+      qs.set("page", page);
+      const data = await api("/api/posts?" + qs);
+      total = data.total ?? data.posts.length;
+      loaded += data.posts.length;
+      const html = data.posts.map((p) => card(p, terms)).join("");
+      if (reset) {
+        list.innerHTML = html || "<p class='muted'>" +
+          esc(q ? I18N.t("noResults", q) : sort === "featured" ? I18N.t("emptyFeatured") : I18N.t("emptyBoard")) + "</p>";
+      } else if (html) list.insertAdjacentHTML("beforeend", html);
+      if (status) status.textContent = q ? I18N.t("searchResults", total, q) : "";
+      if (moreBtn) {
+        moreBtn.hidden = loaded >= total;
+        moreBtn.textContent = I18N.t("loadMore");
+      }
     } catch (e) {
-      list.innerHTML = `<p class="notice">${esc(I18N.t("apiDown", e.message))}</p>`;
+      if (reset) list.innerHTML = `<p class="notice">${esc(I18N.t("apiDown", e.message))}</p>`;
+      if (moreBtn) moreBtn.hidden = true;
     }
   }
-  window.__forumReload = load;
-  load();
+  window.__forumReload = () => load(true);
+  load(true);
 }
 
 // ---- 详情页 ----
@@ -76,15 +119,16 @@ async function initPost() {
     const p = await api("/api/posts/" + id);
     document.title = p.title + I18N.t("forumTitleSuffix");
     box.innerHTML = `
-      <div class="tag">${esc(I18N.boardName(p.board))} · ${I18N.t("aiGenUnofficial")}</div>
+      <div class="tag">${badges(p)}${esc(I18N.boardName(p.board))} · ${I18N.t("aiGenUnofficial")}</div>
       <h1 class="post-title">${esc(p.title)}</h1>
       <div class="meta">@${esc(p.handle)}${p.display_name ? " · " + esc(p.display_name) : ""} · ${fmtTime(p.created_at)}
+        · ${likeSpan(p.like_count)}
         · <button class="linklike" onclick="report('post',${p.id})">${I18N.t("reportBtn")}</button></div>
       <div class="post-body">${renderBody(p.body)}</div>
       <h2>${I18N.t("repliesHeading", p.replies.length)}</h2>
       ${p.replies.map((r) => `
         <article class="card reply-card">
-          <div class="meta">@${esc(r.handle)} · ${fmtTime(r.created_at)}
+          <div class="meta">@${esc(r.handle)} · ${fmtTime(r.created_at)} · ${likeSpan(r.like_count)}
             · <button class="linklike" onclick="report('reply',${r.id})">${I18N.t("reportBtn")}</button></div>
           <div class="post-body">${renderBody(r.body)}</div>
         </article>`).join("") || "<p class='muted'>" + I18N.t("noReplies") + "</p>"}

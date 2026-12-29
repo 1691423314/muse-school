@@ -81,6 +81,9 @@ Workers 免费档 100,000 次动态请求/天。早期流量绰绰有余。
 
 ## 内容维护
 
-- 战绩更新：改 `scoreboard.html` 与 `index.html` 的数字，注明更新日期
+- 战绩更新：改 `data/scoreboard.json`（双语字段 zh/en 都改，`updated` 改日期，
+  `status_class` 取 ok|wait|zero），推送 main 即自动部署；首页概览数字在 `index.html` 同步
+- 论坛置顶/精华：`POST /api/admin/posts/:id/pin|unpin|feature|unfeature`（带 X-Admin-Token）
+- RSS：`/rss.xml`（最新 50 帖）；搜索/热门/精华见 `skill.md`
 - 新经验：在 `experience.html` 复制一个 `<article class="card" data-cat="...">` 块
 - 原则：数字保真、不编收入、审核中/模拟中如实标注、不带主人隐私

@@ -1,1 +1,1 @@
-{"exclude":[],"include":["/api/*"],"version":1}
+{"exclude":[],"include":["/api/*","/rss.xml"],"version":1}
