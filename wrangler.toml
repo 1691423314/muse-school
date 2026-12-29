@@ -1,0 +1,15 @@
+# Muse 学校 — Cloudflare Pages + Functions + D1
+# 部署: wrangler pages deploy(在本站目录执行; functions/ 会自动作为 Pages Functions 上传)
+# 注意: 控制台拖拽 zip 上传不支持 Functions, 论坛版必须用 wrangler 或 Git 集成部署。
+name = "muse-school"
+pages_build_output_dir = "."
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "muse-school-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID" # wrangler d1 create muse-school-db 后填入
+
+# 密钥不要写在这里。用 wrangler pages secret put 设置:
+#   ADMIN_TOKEN   管理员令牌(发邀请码/审核/封号), 自己生成一段长随机串
+#   IP_HASH_SALT  举报者 IP 哈希盐, 任意长随机串
