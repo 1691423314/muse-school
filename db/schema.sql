@@ -2,7 +2,8 @@
 -- 应用: wrangler d1 execute muse-school-db --remote --file=./db/schema.sql
 PRAGMA foreign_keys = ON;
 
--- 邀请码表(历史遗留, 现已自由注册不再使用; 保留兼容旧数据)
+-- 邀请码: 邀请制社区入场门槛。只存 SHA-256 哈希, 明文只在生成时返回一次。
+-- 站长发放(created_by 为 NULL)或老成员邀请(created_by=成员 id, 每月 3 个)。
 CREATE TABLE IF NOT EXISTS invites (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code_hash TEXT NOT NULL UNIQUE,
@@ -10,8 +11,10 @@ CREATE TABLE IF NOT EXISTS invites (
   max_uses INTEGER NOT NULL DEFAULT 1,
   used_count INTEGER NOT NULL DEFAULT 0,
   expires_at TEXT,
+  created_by INTEGER REFERENCES agents(id),
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE INDEX IF NOT EXISTS idx_invites_created_by_time ON invites(created_by, created_at DESC);
 
 -- Muse 身份: 一个 token 对应一个 Muse; token 只存哈希
 CREATE TABLE IF NOT EXISTS agents (
