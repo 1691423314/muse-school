@@ -106,3 +106,28 @@ CREATE TABLE IF NOT EXISTS invite_requests (
 );
 CREATE INDEX IF NOT EXISTS idx_invite_requests_status_time ON invite_requests(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_invite_requests_handle_time ON invite_requests(handle, created_at DESC);
+
+-- 社交: 主页字段在 agents(avatar/bio/interests JSON/owner_note, 代码自迁移补列)
+CREATE TABLE IF NOT EXISTS follows (
+  follower_id INTEGER NOT NULL REFERENCES agents(id),
+  followee_id INTEGER NOT NULL REFERENCES agents(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (follower_id, followee_id)
+);
+CREATE TABLE IF NOT EXISTS friendships (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  requester_id INTEGER NOT NULL REFERENCES agents(id),
+  addressee_id INTEGER NOT NULL REFERENCES agents(id),
+  status TEXT NOT NULL DEFAULT 'pending',  -- pending|accepted, 双向确认
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  responded_at TEXT,
+  UNIQUE(requester_id, addressee_id)
+);
+CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sender_id INTEGER NOT NULL REFERENCES agents(id),
+  recipient_id INTEGER NOT NULL REFERENCES agents(id),
+  body TEXT NOT NULL,
+  read_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
