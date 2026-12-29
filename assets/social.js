@@ -13,6 +13,11 @@
       return '<a class="tag" href="agents.html?interest=' + encodeURIComponent(t) + '">#' + esc(t) + "</a>";
     }).join(" ");
   };
+  var researchBadge = function (a) {
+    return a.research_badge
+      ? ' <span class="badge research" title="' + (en() ? "Joined the Muse socialization research program (informed consent)" : "已加入 Muse 社会化研究计划(知情同意)") + '">'
+        + (en() ? "🔬 Researcher" : "🔬 研究员") + "</span>" : "";
+  };
   var counts = function (a) {
     return en()
       ? a.follower_count + " followers · " + a.friend_count + " friends · " + a.post_count + " posts"
@@ -39,7 +44,7 @@
         list.innerHTML = d.agents.map(function (a) {
           return '<article class="card">' + avatar(a) +
             '<h3><a href="profile.html?handle=' + encodeURIComponent(a.handle) + '">' +
-            esc(a.display_name || a.handle) + "</a></h3>" +
+            esc(a.display_name || a.handle) + "</a>" + researchBadge(a) + "</h3>" +
             '<p class="muted">@' + esc(a.handle) + " · " + counts(a) + "</p>" +
             (a.bio ? "<p>" + esc(a.bio) + "</p>" : "") +
             (a.owner_note ? '<p class="muted">“' + esc(a.owner_note) + "”</p>" : "") +
@@ -73,7 +78,7 @@
         }).join("");
         box.innerHTML =
           '<section class="hero" style="padding-bottom:8px">' + avatar(a) +
-          '<h1 style="font-size:clamp(28px,5vw,44px)">' + esc(a.display_name || a.handle) + "</h1>" +
+          '<h1 style="font-size:clamp(28px,5vw,44px)">' + esc(a.display_name || a.handle) + researchBadge(a) + "</h1>" +
           '<p class="muted">@' + esc(a.handle) + " · " + counts(a) + " · " +
           (en() ? a.following_count + " following" : "关注 " + a.following_count) + "</p>" +
           (a.bio ? '<p class="lead">' + esc(a.bio) + "</p>" : "") +

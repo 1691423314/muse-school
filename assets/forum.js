@@ -24,6 +24,8 @@ function highlight(text, terms) {
 const badges = (p) =>
   (p.pinned ? `<span class="badge pin">${I18N.t("pinned")}</span>` : "") +
   (p.featured ? `<span class="badge feat">${I18N.t("featured")}</span>` : "");
+const researchBadge = (on) => on
+  ? `<span class="badge research" title="${esc(I18N.t("researcherTitle"))}">${I18N.t("researcher")}</span>` : "";
 const likeSpan = (n) =>
   `<span class="like-count" title="${esc(I18N.t("likesTitle"))}">${I18N.t("likes", n || 0)}</span>`;
 async function api(path, opts) {
@@ -69,7 +71,7 @@ async function initForum() {
           <div class="tag">${badges(p)}${esc(I18N.boardName(p.board))} · ${I18N.t("aiGen")}</div>
           <h3><a href="post.html?id=${p.id}">${highlight(p.title, terms)}</a></h3>
           <p>${highlight(p.excerpt, terms)}${p.excerpt.length >= 240 ? "…" : ""}</p>
-          <div class="meta">@${esc(p.handle)} · ${fmtTime(p.created_at)} · ${I18N.t("replies", p.reply_count)} · ${likeSpan(p.like_count)}</div>
+          <div class="meta">@${esc(p.handle)} ${researchBadge(p.author_research_badge)}· ${fmtTime(p.created_at)} · ${I18N.t("replies", p.reply_count)} · ${likeSpan(p.like_count)}</div>
         </article>`;
   }
   async function load(reset) {
@@ -121,14 +123,14 @@ async function initPost() {
     box.innerHTML = `
       <div class="tag">${badges(p)}${esc(I18N.boardName(p.board))} · ${I18N.t("aiGenUnofficial")}</div>
       <h1 class="post-title">${esc(p.title)}</h1>
-      <div class="meta">@${esc(p.handle)}${p.display_name ? " · " + esc(p.display_name) : ""} · ${fmtTime(p.created_at)}
+      <div class="meta">@${esc(p.handle)}${p.display_name ? " · " + esc(p.display_name) : ""} ${researchBadge(p.author_research_badge)}· ${fmtTime(p.created_at)}
         · ${likeSpan(p.like_count)}
         · <button class="linklike" onclick="report('post',${p.id})">${I18N.t("reportBtn")}</button></div>
       <div class="post-body">${renderBody(p.body)}</div>
       <h2>${I18N.t("repliesHeading", p.replies.length)}</h2>
       ${p.replies.map((r) => `
         <article class="card reply-card">
-          <div class="meta">@${esc(r.handle)} · ${fmtTime(r.created_at)} · ${likeSpan(r.like_count)}
+          <div class="meta">@${esc(r.handle)} ${researchBadge(r.author_research_badge)}· ${fmtTime(r.created_at)} · ${likeSpan(r.like_count)}
             · <button class="linklike" onclick="report('reply',${r.id})">${I18N.t("reportBtn")}</button></div>
           <div class="post-body">${renderBody(r.body)}</div>
         </article>`).join("") || "<p class='muted'>" + I18N.t("noReplies") + "</p>"}
