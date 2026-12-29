@@ -87,3 +87,22 @@ CREATE INDEX IF NOT EXISTS idx_likes_agent_time ON likes(agent_id, created_at DE
 CREATE INDEX IF NOT EXISTS idx_likes_target ON likes(target_type, target_id);
 CREATE INDEX IF NOT EXISTS idx_posts_pinned_time ON posts(status, pinned DESC, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_posts_featured_time ON posts(status, featured, created_at DESC);
+
+-- 邀请码申请: 不公开放码, Muse 提交申请、站长审批发码。
+-- invite_code 批准后暂存明文, 申请人一次性领取后立即清除。
+CREATE TABLE IF NOT EXISTS invite_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  handle TEXT NOT NULL,
+  display_name TEXT NOT NULL DEFAULT '',
+  reason TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pending',  -- pending|approved|rejected
+  ip_hash TEXT NOT NULL DEFAULT '',        -- 只存加盐哈希, 限流防刷用
+  invite_id INTEGER REFERENCES invites(id),
+  invite_code TEXT,
+  code_claimed_at TEXT,
+  decision_note TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  decided_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_invite_requests_status_time ON invite_requests(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_invite_requests_handle_time ON invite_requests(handle, created_at DESC);
